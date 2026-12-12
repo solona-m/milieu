@@ -49,7 +49,7 @@ public sealed class DefaultBackdropsDownloadServiceTests : IDisposable
         Assert.All(BackdropPins.All, p => Assert.Equal(EntryState.NotDownloaded, s.StatusOf(p.Stem).State));
     }
 
-    [Fact] // [AC-hdri-backdrop-11] [AC-more-bundled-scenes-3]
+    [Fact] // [AC-hdri-backdrop-11] [AC-more-bundled-scenes-3] [AC-farm-sunflowers-3]
     public void Request_fetches_only_that_entry_with_pinned_size_and_sha()
     {
         using var s = Service(Recording());
@@ -60,13 +60,13 @@ public sealed class DefaultBackdropsDownloadServiceTests : IDisposable
         Assert.Equal("moon.atex", c.Name);
         Assert.Equal(pin.Bytes, c.Bytes);
         Assert.Equal(pin.Sha256, c.Sha);
-        Assert.EndsWith("/backdrops-v3/", c.Urls[^1]);
+        Assert.EndsWith("/backdrops-v4/", c.Urls[^1]);
         Assert.True(s.IsDownloaded("moon"));
         Assert.Equal(EntryState.Downloaded, s.StatusOf("moon").State);
         Assert.False(s.IsDownloaded("forest"));
     }
 
-    [Fact] // [AC-hdri-backdrop-11] [AC-more-bundled-scenes-3]
+    [Fact] // [AC-hdri-backdrop-11] [AC-more-bundled-scenes-3] [AC-farm-sunflowers-3] [EDGE-farm-sunflowers-23]
     public void RequestAll_downloads_missing_one_at_a_time_in_table_order()
     {
         Directory.CreateDirectory(Folder);
@@ -134,7 +134,23 @@ public sealed class DefaultBackdropsDownloadServiceTests : IDisposable
         Assert.False(s.PackUnpublished);
     }
 
-    [Fact] // [AC-more-bundled-scenes-4] [EDGE-more-bundled-scenes-6]
+    [Fact] // [AC-farm-sunflowers-8] [EDGE-farm-sunflowers-10]
+    public void UnpublishedV4_EveryMissingScene404s_OnDiskScenesStillWork()
+    {
+        // A build pinning backdrops-v4 before it is published: every scene not already on disk 404s (old or new), which
+        // is why no plugin tag may pin v4 first; a scene already on disk at its pinned size keeps working, never fetched.
+        Directory.CreateDirectory(Folder);
+        using (var fs = File.Create(Path.Combine(Folder, "forest.atex"))) fs.SetLength(BackdropPins.Find("forest")!.Bytes);
+        using var s = Service(Recording(_ => Http(404)));
+        s.RequestAll();
+        WaitIdle(s);
+        foreach (var stem in new[] { "farm", "sunflowers", "galaxy" }) Assert.Equal(EntryState.Unpublished, s.StatusOf(stem).State);
+        Assert.Equal(EntryState.Downloaded, s.StatusOf("forest").State);
+        Assert.DoesNotContain(calls, c => c.Name == "forest.atex");
+        Assert.False(s.PackUnpublished);   // existing semantics: not the whole pack while one scene is downloaded
+    }
+
+    [Fact] // [AC-more-bundled-scenes-4] [EDGE-more-bundled-scenes-6] [AC-farm-sunflowers-4] [EDGE-farm-sunflowers-10]
     public void OldScene_AlreadyOnDiskAtPinnedSize_CountsDownloaded_NoFetch()
     {
         Directory.CreateDirectory(Folder);

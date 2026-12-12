@@ -55,6 +55,30 @@ downloaded them under v2 keep their files. Release gate: `backdrops-v3` must be 
 (`publish-backdrops.ps1`) before any plugin tag that pins it ships; until then every scene not already on disk shows
 "Not published yet".
 
+Amendment (2026-12-12, `backdrops-v4`): two scenes added (farm, sunflowers, both Adobe Stock images the owner supplied),
+so 14 scenes, 626,350,368 bytes (597.3 MiB) per set.
+- Sizing: `BackdropSizing.TargetSize` now commits every near-2:1 ("Full") panorama at exactly 8192x4096, copying it
+  only when it already is that size; Sunflowers (8000x4000) is upscaled instead of committed at its own size. Every
+  existing scene's outcome is unchanged (lodge and the 8192x4096 Christmas sources still copy; the rest were larger).
+- Farm (12000x4160, not 360°) is a strip like Sunset: scaled to 4096x1420, mirror-tiled, with hf 0.521, the sky/ground
+  line at the source's centre (blueness B - (R+G)/2 over centre columns), placed at eye level. Its horizon curves:
+  about 0.55-0.575 at the edges, so it sits about 3° low at the seams. Where clouds touch the source's top edge the band
+  fill above the strip streaks them upward.
+- Determinism: the same-machine `atex` run of 2026-12-12 reproduced all 12 `backdrops-v3` pins byte for byte.
+- Licence guard restored: the CREDITS placeholder check of the retired upload workflow (ADR 0004) was lost with it;
+  `tools/check-credits.ps1` now runs from `publish-backdrops.ps1` on CREDITS.md as committed at the tag, and fails
+  closed (git error, empty file or a placeholder).
+- Two gates, new: the committed source JPEGs are gated on the licence: committed on the feature branch only, not
+  merged into `test` and not pushed (the repository is public, and automated runs push `test`) until the owner
+  confirms the licence in CREDITS.md. The published `.atex` are
+  gated on that confirmation (`check-credits.ps1`) and on the owner's in-game check of both scenes from local copies
+  before tagging, because assets are immutable per tag. Risks to look at: Farm's mirrored dirt track at the seams, its
+  curved horizon, its horizon placement and the streaked cloud fill above the strip; Sunflowers' stitched nadir and
+  upscale. Then `test` is pushed, `backdrops-v4` tagged and published, and only then may a plugin tag pin it; until
+  then a v4 build shows every scene not already on disk as "Not published yet". The owner confirmed the licence on
+  2026-12-12 (the same as the other scenes) and had the branch merged into `test` and pushed; the in-game check still
+  comes before the tag.
+
 ## Consequences
 
 Easier: a bundled scene shows within a couple of seconds of downloading; players never wait for BC7.

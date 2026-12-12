@@ -7,7 +7,7 @@ in-game look are UNVERIFIED until the in-game checks are done.
 
 ## Context
 
-Scene lighting (ADR 0009) reads real radiance from HDR images. JPG/PNG images and the bundled scenes (8 then; 12 since `backdrops-v3`), which are
+Scene lighting (ADR 0009) reads real radiance from HDR images. JPG/PNG images and the bundled scenes (8 then; 12 since `backdrops-v3`; 14 since `backdrops-v4`), which are
 JPEG-derived and shipped as pre-converted `.atex` (ADR 0005), showed a note and got no lights. Users asked for lights
 there too, including from lamps in interior scenes. An 8-bit image clips every bright source at 255, so the real energy
 is lost. The direction can still be recovered from where the clipped pixels sit, and the colour from the unclipped glow
@@ -93,6 +93,11 @@ around them. The brightness has to be assumed.
   - **Autumn:** the sky gaps in the canopy become the key and 3 lamps. **Snow:** a key from the sun side, no lamps; its fill
     regions are strongly blue (total about (3.8, 5.0, 9.1), against about 2.5 blue for the other scenes), so the character
     is lit blue: a candidate for the hand-tuned override follow-up.
+- Scenes added in `backdrops-v4` (2026-12-12), as estimated:
+  - **Farm** (a mirrored strip like Sunset, but with clouds): no sun in frame, so the bright cumulus near the seam
+    becomes a blue-tinted key (az -171.8°, el 16.7°, rgb (0.84, 1.00, 1.47)) and 3 lamps (its mirror and two clouds).
+    A sky-lit key rather than a sun: a candidate for the hand-tuned override follow-up.
+  - **Sunflowers:** the low evening sun is the key (az 116.3°, el 9.6°, near white) with 1 lamp beside it.
 - Follow-up: hand-tuned rig overrides for Sunset and Forest.
 
 ## Consequences

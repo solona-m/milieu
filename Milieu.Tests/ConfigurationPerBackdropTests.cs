@@ -276,6 +276,20 @@ public sealed class ConfigurationPerBackdropTests
         Assert.False(c.Backdrops.ContainsKey(BackdropPins.IdOf("snow")));   // not re-seeded: a new scene starts on first use
     }
 
+    [Fact] // [EDGE-farm-sunflowers-12]
+    public void ExistingStore_KeepsNewV4BundledEntry()
+    {
+        var farm = BackdropPins.IdOf("farm");
+        var c = new Configuration { UserImages = [A], ImagePath = farm };
+        c.Backdrops[A] = Distinct(1);
+        c.Backdrops[farm] = Distinct(2);
+        c.Clamp();
+        Assert.Equal(farm, c.ImagePath);
+        Assert.True(c.Backdrops.ContainsKey(farm));
+        Assert.Equal(2, c.Backdrops.Count);
+        Assert.False(c.Backdrops.ContainsKey(BackdropPins.IdOf("sunflowers")));   // not seeded before first use
+    }
+
     [Fact] // [EDGE-per-backdrop-settings-8] [EDGE-more-bundled-scenes-9]
     public void Clamp_PrunesUnpinnedBundledEntry()
     {

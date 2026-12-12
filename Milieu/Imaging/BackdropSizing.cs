@@ -3,7 +3,7 @@ using System.Numerics;
 
 namespace Milieu.Imaging;
 
-/// <summary>Placement of a non-wrapping strip (Sunset) when the prepare tool turns it into a ready 2:1 panorama.</summary>
+/// <summary>Placement of a non-wrapping strip (Sunset, Farm) when the prepare tool turns it into a ready 2:1 panorama.</summary>
 public readonly record struct StripPlan(int ScaledWidth, int ScaledHeight, int HorizonRow, int Top, int OutWidth, int OutHeight);
 
 /// <summary>Size rules shared by the plugin (output texture) and tools/PrepareBackdrops (committed images).</summary>
@@ -23,14 +23,15 @@ public static class BackdropSizing
     }
 
     /// <summary>
-    /// The committed size of a bundled equirect: unchanged if it already fits 8192x4096 (copied byte for byte),
-    /// exactly 8192x4096 when near 2:1, otherwise scaled to fit keeping its aspect.
+    /// The committed size of a bundled equirect: a near-2:1 panorama is always exactly 8192x4096 (copied byte for byte
+    /// only when it already is that size, otherwise resampled, up or down); any other shape is unchanged if it fits
+    /// 8192x4096 (copied), otherwise scaled to fit keeping its aspect.
     /// </summary>
     public static (int Width, int Height, bool Copy) TargetSize(int w, int h)
     {
-        if (w <= MaxWidth && h <= MaxHeight) return (w, h, true);
         var shape = EquirectLayout.ShapeOf(w, h);
-        if (shape == PanoramaShape.Full) return (MaxWidth, MaxHeight, false);
+        if (shape == PanoramaShape.Full) return (MaxWidth, MaxHeight, w == MaxWidth && h == MaxHeight);
+        if (w <= MaxWidth && h <= MaxHeight) return (w, h, true);
         if (shape == PanoramaShape.Band) return (MaxWidth, (int)Math.Round((double)MaxWidth * h / w), false);
         var scale = Math.Min((double)MaxWidth / w, (double)MaxHeight / h);
         return ((int)Math.Round(w * scale), (int)Math.Round(h * scale), false);
