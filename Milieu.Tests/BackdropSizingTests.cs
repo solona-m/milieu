@@ -16,6 +16,8 @@ public class BackdropSizingTests
         // 8192x4096 is resampled to exactly that, never copied at its own size (sunflowers).
         Assert.Equal((8192, 4096, false), BackdropSizing.TargetSize(8000, 4000));
         Assert.Equal((8192, 4096, false), BackdropSizing.TargetSize(4096, 2048));
+        Assert.Equal((8192, 4096, false), BackdropSizing.TargetSize(8192, 4100));   // copied only at exactly 8192x4096
+        Assert.Equal((8192, 4096, false), BackdropSizing.TargetSize(8150, 4096));
         Assert.Equal((2048, 4096, false), BackdropSizing.TargetSize(4000, 8000));
         Assert.Equal((8192, 1488, false), BackdropSizing.TargetSize(21184, 3848));
     }

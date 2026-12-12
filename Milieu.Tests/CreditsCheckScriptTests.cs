@@ -82,6 +82,15 @@ public sealed class CreditsCheckScriptTests : System.IDisposable
         Assert.Contains("check-credits: placeholder", output);
     }
 
+    [Fact] // [AC-farm-sunflowers-9] [EDGE-farm-sunflowers-14]
+    public void Placeholder_AnyCase_Fails()
+    {
+        CommitRepo("# Bundled backdrop credits\n\n[todo: confirm the licence]\n");
+        var (code, output) = Check();
+        Assert.Equal(1, code);
+        Assert.Contains("check-credits: placeholder", output);
+    }
+
     [Fact] // [AC-farm-sunflowers-9]
     public void Confirmed_Passes()
     {

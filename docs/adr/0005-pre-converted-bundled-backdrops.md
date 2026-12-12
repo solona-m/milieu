@@ -68,8 +68,9 @@ so 14 scenes, 626,350,368 bytes (597.3 MiB) per set.
 - Licence guard restored: the CREDITS placeholder check of the retired upload workflow (ADR 0004) was lost with it;
   `tools/check-credits.ps1` now runs from `publish-backdrops.ps1` on CREDITS.md as committed at the tag, and fails
   closed (git error, empty file or a placeholder).
-- Two gates, new: the committed source JPEGs are gated on the licence: committed and merged into `test` locally but
-  not pushed (the repository is public) until the owner confirms the licence in CREDITS.md. The published `.atex` are
+- Two gates, new: the committed source JPEGs are gated on the licence: committed on the feature branch only, not
+  merged into `test` and not pushed (the repository is public, and automated runs push `test`) until the owner
+  confirms the licence in CREDITS.md. The published `.atex` are
   gated on that confirmation (`check-credits.ps1`) and on the owner's in-game check of both scenes from local copies
   before tagging, because assets are immutable per tag. Risks to look at: Farm's mirrored dirt track at the seams, its
   curved horizon, its horizon placement and the streaked cloud fill above the strip; Sunflowers' stitched nadir and
