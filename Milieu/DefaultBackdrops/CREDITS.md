@@ -4,9 +4,8 @@ These images are the source of the bundled scenes. They ship pre-converted (BC7 
 
 **Licence:** the repository owner confirmed on 2026-11-08 that the images' licence permits redistribution and does
 not require attribution. On 2026-11-24 the owner confirmed the same for the four scenes added in `backdrops-v3`
-(autumn, christmasstudio, christmasstudio2, snow). On 2026-12-12 the owner supplied two more for bundling in
-`backdrops-v4` (farm, sunflowers).
-[TODO: owner to confirm the Adobe Stock licences of farm.jpeg (AdobeStock_352487437) and sunflowers.jpeg (AdobeStock_215644927) permit redistribution, and whether attribution is required]
+(autumn, christmasstudio, christmasstudio2, snow). On 2026-12-12 the owner confirmed the same for the two scenes added in
+`backdrops-v4` (farm, AdobeStock_352487437; sunflowers, AdobeStock_215644927: the same licence as the others).
 No attribution is therefore listed. Files written by
 PrepareBackdrops carry no EXIF metadata; lodge.jpeg is the source file, unchanged.
 

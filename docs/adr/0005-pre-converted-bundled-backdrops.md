@@ -75,7 +75,9 @@ so 14 scenes, 626,350,368 bytes (597.3 MiB) per set.
   before tagging, because assets are immutable per tag. Risks to look at: Farm's mirrored dirt track at the seams, its
   curved horizon, its horizon placement and the streaked cloud fill above the strip; Sunflowers' stitched nadir and
   upscale. Then `test` is pushed, `backdrops-v4` tagged and published, and only then may a plugin tag pin it; until
-  then a v4 build shows every scene not already on disk as "Not published yet".
+  then a v4 build shows every scene not already on disk as "Not published yet". The owner confirmed the licence on
+  2026-12-12 (the same as the other scenes) and had the branch merged into `test` and pushed; the in-game check still
+  comes before the tag.
 
 ## Consequences
 
