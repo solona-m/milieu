@@ -21,7 +21,7 @@ public class BundledAtexTests
     public const string AtexDirVar = "MILIEU_BACKDROP_ATEX_DIR";
     public const string VerifyVar = "MILIEU_VERIFY_ATEX";
 
-    [ReferenceFileFact(AtexDirVar)] // [AC-hdri-backdrop-11] [AC-more-bundled-scenes-3] [AC-more-bundled-scenes-4] [EDGE-more-bundled-scenes-4] [EDGE-more-bundled-scenes-14]
+    [ReferenceFileFact(AtexDirVar)] // [AC-hdri-backdrop-11] [AC-more-bundled-scenes-3] [AC-more-bundled-scenes-4] [EDGE-more-bundled-scenes-4] [EDGE-more-bundled-scenes-14] [AC-farm-sunflowers-3] [AC-farm-sunflowers-4] [EDGE-farm-sunflowers-9]
     public void Reference_PinnedAtexMatchesArtifacts()
     {
         var problems = BackdropPins.Verify(ReferenceFiles.Path(AtexDirVar), BackdropPins.Tag);

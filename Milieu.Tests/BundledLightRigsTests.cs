@@ -21,7 +21,7 @@ public class BundledLightRigsTests
 
     private static BundledRigEntry Entry(string stem) => BundledLightRigs.All.Single(e => e.Stem == stem);
 
-    [Fact] // [AC-ldr-light-estimate-2] [AC-more-bundled-scenes-5] [EDGE-more-bundled-scenes-7]
+    [Fact] // [AC-ldr-light-estimate-2] [AC-more-bundled-scenes-5] [EDGE-more-bundled-scenes-7] [AC-farm-sunflowers-7] [EDGE-farm-sunflowers-22]
     public void EveryPinHasValidCurrentRig()
     {
         Assert.Equal(BackdropPins.All.Select(p => p.Stem).Order(), BundledLightRigs.All.Select(e => e.Stem).Order());
@@ -35,7 +35,7 @@ public class BundledLightRigsTests
         }
     }
 
-    [Fact] // [AC-ldr-light-estimate-2] [EDGE-ldr-light-estimate-35] [AC-more-bundled-scenes-4] [EDGE-more-bundled-scenes-4]
+    [Fact] // [AC-ldr-light-estimate-2] [EDGE-ldr-light-estimate-35] [AC-more-bundled-scenes-4] [EDGE-more-bundled-scenes-4] [AC-farm-sunflowers-4] [EDGE-farm-sunflowers-7] [EDGE-farm-sunflowers-8]
     public void CommittedJpegsMatchEntryHashes()
     {
         foreach (var pin in BackdropPins.All)

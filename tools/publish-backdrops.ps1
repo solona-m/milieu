@@ -8,6 +8,7 @@
   script refuses to upload anything that could differ from the pins the tagged commit carries:
     1. the tag must look like backdrops-v<number>
     2. the tag must point at the checked-out HEAD
+    2b. CREDITS.md at the tag must have no licence placeholder (tools/check-credits.ps1, fail-closed)
     3. Milieu/Assets/BackdropPins.cs must have no local changes
     4. the tag must already be pushed to origin
     5. no release may exist for the tag yet
@@ -40,6 +41,10 @@ $tagCommit = (git rev-parse "$Tag^{commit}" 2>$null)
 if ($LASTEXITCODE -ne 0 -or -not $tagCommit) { Fail "Tag $Tag does not exist locally." }
 $head = (git rev-parse HEAD)
 if ($tagCommit.Trim() -ne $head.Trim()) { Fail "Tag $Tag points at $tagCommit, but HEAD is $head. Check out the tagged commit first." }
+
+# 2b. The licence is confirmed in the tagged CREDITS.md (no placeholder; a git error or an empty file also fails).
+& "$PSScriptRoot/check-credits.ps1" -Rev $Tag
+if ($LASTEXITCODE -ne 0) { Fail "Milieu/DefaultBackdrops/CREDITS.md at $Tag is not ready to publish (see above)." }
 
 # 3. No local edits to the pinned table.
 git diff --quiet HEAD -- Milieu/Assets/BackdropPins.cs

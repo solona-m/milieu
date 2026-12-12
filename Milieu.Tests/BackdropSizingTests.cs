@@ -12,6 +12,10 @@ public class BackdropSizingTests
         Assert.Equal((8192, 4096, false), BackdropSizing.TargetSize(10000, 5000));   // galaxy
         Assert.Equal((8192, 4096, false), BackdropSizing.TargetSize(11801, 5900));   // warehouse (near 2:1)
         Assert.Equal((8192, 4096, true), BackdropSizing.TargetSize(8192, 4096));     // lodge: copied
+        // [AC-farm-sunflowers-5] [EDGE-farm-sunflowers-1] [EDGE-farm-sunflowers-7] a near-2:1 panorama smaller than
+        // 8192x4096 is resampled to exactly that, never copied at its own size (sunflowers).
+        Assert.Equal((8192, 4096, false), BackdropSizing.TargetSize(8000, 4000));
+        Assert.Equal((8192, 4096, false), BackdropSizing.TargetSize(4096, 2048));
         Assert.Equal((2048, 4096, false), BackdropSizing.TargetSize(4000, 8000));
         Assert.Equal((8192, 1488, false), BackdropSizing.TargetSize(21184, 3848));
     }
@@ -46,6 +50,18 @@ public class BackdropSizingTests
         Assert.Equal(670, p.HorizonRow);
         Assert.Equal(1378, p.Top);
         Assert.Equal((8192, 4096), (p.OutWidth, p.OutHeight));
+    }
+
+    [Fact] // [AC-farm-sunflowers-6] [EDGE-farm-sunflowers-4]
+    public void StripPlan_Farm()
+    {
+        // hf 0.521: the source's centre sky/ground line (tools/PrepareBackdrops Plans).
+        var p = BackdropSizing.PlanStrip(12000, 4160, 0.521);
+        Assert.Equal((4096, 1420), (p.ScaledWidth, p.ScaledHeight));
+        Assert.Equal(740, p.HorizonRow);
+        Assert.Equal(1308, p.Top);
+        Assert.Equal(2048, p.Top + p.HorizonRow);
+        Assert.True(p.Top >= 0 && p.Top + p.ScaledHeight <= 4096);
     }
 
     [Fact] // [EDGE-hdri-backdrop-60]

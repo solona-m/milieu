@@ -16,7 +16,7 @@ namespace PrepareBackdrops;
 /// Offline tool for the bundled backdrops. It links Milieu's own imaging and conversion code, so what it produces is
 /// exactly what the plugin would. Commands (each reads only its input directory and writes only its output directory):
 /// <list type="bullet">
-/// <item><c>&lt;srcDir&gt; &lt;dstDir&gt;</c>: source panoramas → the committed 8192x4096 JPEGs (Equirect fit, or the Sunset strip).
+/// <item><c>&lt;srcDir&gt; &lt;dstDir&gt;</c>: source panoramas → the committed 8192x4096 JPEGs (Equirect fit, or a strip: Sunset, Farm).
 /// A Radiance <c>.hdr</c> source is tone-mapped with the plugin's default exposure and operator first, never copied.</item>
 /// <item><c>atex &lt;jpegDir&gt; &lt;outDir&gt;</c>: committed JPEGs → pre-converted 8192x4096 BC7 .atex; prints the pin lines.</item>
 /// <item><c>verify &lt;atexDir&gt; --tag &lt;tag&gt;</c>: checks the .atex set against <see cref="BackdropPins"/>.</item>
@@ -42,6 +42,7 @@ internal static class Program
         new("autumn.jpeg", Mode.Equirect),
         new("christmasstudio.jpeg", Mode.Equirect, Source: "Christmas Studio.hdr"),
         new("christmasstudio2.jpeg", Mode.Equirect, Source: "Christmas Studio 2.hdr"),
+        new("farm.jpeg", Mode.Strip, 0.521),
         new("forest.jpeg", Mode.Equirect),
         new("galaxy.jpeg", Mode.Equirect),
         new("livingroom.jpeg", Mode.Equirect),
@@ -49,6 +50,7 @@ internal static class Program
         new("lodge.jpeg", Mode.Equirect),
         new("moon.jpeg", Mode.Equirect),
         new("snow.jpeg", Mode.Equirect),
+        new("sunflowers.jpeg", Mode.Equirect),
         new("sunset.jpeg", Mode.Strip, 0.9),
         new("warehouse.jpeg", Mode.Equirect),
     ];

@@ -49,7 +49,7 @@ public class Bc7QualityTests(ITestOutputHelper output)
         foreach (var f in Directory.GetFiles(RepoPaths.DefaultBackdrops(), "*.jpeg")) yield return [Path.GetFileName(f)];
     }
 
-    [Theory, Trait("Speed", "Slow")] // [AC-fast-bc7-2] [AC-more-bundled-scenes-9] [EDGE-more-bundled-scenes-18]
+    [Theory, Trait("Speed", "Slow")] // [AC-fast-bc7-2] [AC-more-bundled-scenes-9] [EDGE-more-bundled-scenes-18] [AC-farm-sunflowers-10] [EDGE-farm-sunflowers-21]
     [MemberData(nameof(BundledJpegs))]
     public async Task Quality_BundledJpegTiles_WithinGate(string file)
     {

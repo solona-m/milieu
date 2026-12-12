@@ -29,25 +29,26 @@ public sealed class SceneGridViewModelTests
 
     private Tile T(string id) => vm.Tiles.Single(t => t.Id == id);
 
-    [Fact] // [AC-hdri-backdrop-11] [AC-more-bundled-scenes-1] [EDGE-more-bundled-scenes-11]
-    public void BundledTiles_TwelveWithDisplayNamesAndEmbeddedThumbKeys()
+    [Fact] // [AC-hdri-backdrop-11] [AC-more-bundled-scenes-1] [EDGE-more-bundled-scenes-11] [AC-farm-sunflowers-1] [EDGE-farm-sunflowers-23]
+    public void BundledTiles_FourteenWithDisplayNamesAndEmbeddedThumbKeys()
     {
         var bundled = vm.Tiles.Where(t => t.Kind == TileKind.Bundled).ToList();
-        Assert.Equal(new[] { "Autumn", "Christmas Studio", "Christmas Studio 2", "Forest", "Galaxy", "Living Room", "Living Room 2",
-                             "Lodge", "Moon", "Snow", "Sunset", "Warehouse" }, bundled.Select(t => t.Label));
-        Assert.Equal(12, BackdropPins.Count);
+        Assert.Equal(new[] { "Autumn", "Christmas Studio", "Christmas Studio 2", "Farm", "Forest", "Galaxy", "Living Room", "Living Room 2",
+                             "Lodge", "Moon", "Snow", "Sunflowers", "Sunset", "Warehouse" }, bundled.Select(t => t.Label));
+        Assert.Equal(14, BackdropPins.Count);
+        Assert.Equal("Milieu.Resources.Thumbs.farm.jpg", bundled.Single(t => t.Label == "Farm").ThumbKey);
         Assert.Equal("Milieu.Resources.Thumbs.moon.jpg", bundled.Single(t => t.Label == "Moon").ThumbKey);
         Assert.Equal("Milieu.Resources.Thumbs.christmasstudio.jpg", bundled.Single(t => t.Label == "Christmas Studio").ThumbKey);
         Assert.All(bundled, t => Assert.Equal(TileState.NotDownloaded, t.State));
     }
 
-    [Fact] // [AC-hdri-backdrop-11] [EDGE-hdri-backdrop-59] [AC-more-bundled-scenes-2]
+    [Fact] // [AC-hdri-backdrop-11] [EDGE-hdri-backdrop-59] [AC-more-bundled-scenes-2] [AC-farm-sunflowers-2]
     public void Header_DerivedFromPins()
     {
-        Assert.Equal(536_871_744L, BackdropPins.TotalBytes);
+        Assert.Equal(626_350_368L, BackdropPins.TotalBytes);
         var mb = (BackdropPins.TotalBytes / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture);
         Assert.Equal($"Scenes ({BackdropPins.Count} bundled · {mb} MB to download)", SceneGridViewModel.Header);
-        Assert.Equal("Scenes (12 bundled · 512.0 MB to download)", SceneGridViewModel.Header);
+        Assert.Equal("Scenes (14 bundled · 597.3 MB to download)", SceneGridViewModel.Header);
     }
 
     [Fact] // [AC-hdri-backdrop-11] [EDGE-hdri-backdrop-48]
@@ -59,13 +60,13 @@ public sealed class SceneGridViewModelTests
         Assert.Empty(downloads.Requests);
     }
 
-    [Fact] // [AC-hdri-backdrop-14] [AC-more-bundled-scenes-1] [EDGE-more-bundled-scenes-11]
+    [Fact] // [AC-hdri-backdrop-14] [AC-more-bundled-scenes-1] [EDGE-more-bundled-scenes-11] [AC-farm-sunflowers-1]
     public void TileOrder_NoneThenBundledThenUserImagesInAddedOrder()
     {
         config.UserImages = [@"C:\b.jpg", @"C:\a.png"];
         var kinds = vm.Tiles.Select(t => t.Kind).ToList();
         Assert.Equal(TileKind.None, kinds[0]);
-        Assert.Equal(12, kinds.Count(k => k == TileKind.Bundled));
+        Assert.Equal(14, kinds.Count(k => k == TileKind.Bundled));
         Assert.All(kinds.Skip(1).Take(BackdropPins.Count), k => Assert.Equal(TileKind.Bundled, k));
         Assert.Equal(new[] { @"C:\b.jpg", @"C:\a.png" }, vm.Tiles.Skip(1 + BackdropPins.Count).Select(t => t.Id));
         Assert.True(vm.Tiles.Skip(1 + BackdropPins.Count).All(t => t.CanRemove));
@@ -326,13 +327,13 @@ public sealed class SceneGridViewModelTests
         Assert.Equal(@"C:\pics\My Room.hdr", t.ThumbKey);   // ThumbnailCache falls back to the label when no thumbnail exists
     }
 
-    [Fact] // [EDGE-hdri-backdrop-44] [EDGE-hdri-backdrop-59] [AC-more-bundled-scenes-7]
+    [Fact] // [EDGE-hdri-backdrop-44] [EDGE-hdri-backdrop-59] [AC-more-bundled-scenes-7] [AC-farm-sunflowers-8]
     public void CreditsLink_HiddenWhileUnpublished()
     {
         Assert.True(vm.ShowCreditsLink);
         downloads.Unpublished = true;
         Assert.False(vm.ShowCreditsLink);
-        Assert.Equal("https://github.com/solona-m/milieu/blob/backdrops-v3/Milieu/DefaultBackdrops/CREDITS.md", BackdropPins.CreditsUrl);
+        Assert.Equal("https://github.com/solona-m/milieu/blob/backdrops-v4/Milieu/DefaultBackdrops/CREDITS.md", BackdropPins.CreditsUrl);
     }
 
     [Fact] // [AC-more-bundled-scenes-8]
@@ -345,7 +346,23 @@ public sealed class SceneGridViewModelTests
         Assert.Equal(TileState.NotDownloaded, T("bundled:forest").State);
     }
 
-    [Fact] // [EDGE-more-bundled-scenes-10]
+    [Fact] // [AC-farm-sunflowers-8]
+    public void UnpublishedScenes_TilesShowNotPublishedYet()
+    {
+        // Under a build pinning an unpublished tag every scene not on disk, old or new, 404s; on-disk scenes still show.
+        downloads.Status["farm"] = new EntryStatus(EntryState.Unpublished, 0, "");
+        downloads.Status["galaxy"] = new EntryStatus(EntryState.Unpublished, 0, "");
+        downloads.Status["forest"] = new EntryStatus(EntryState.Downloaded, 0, "");
+        foreach (var id in new[] { "bundled:farm", "bundled:galaxy" })
+        {
+            Assert.Equal(TileState.Unpublished, T(id).State);
+            Assert.Equal("Not published yet", T(id).Overlay);
+        }
+        Assert.NotEqual(TileState.Unpublished, T("bundled:forest").State);
+        Assert.NotEqual("Not published yet", T("bundled:forest").Overlay);
+    }
+
+    [Fact] // [EDGE-more-bundled-scenes-10] [EDGE-farm-sunflowers-13]
     public void UserImageOfSameFile_StaysSeparateTile()
     {
         config.UserImages = [@"E:\hdri\snow.jpeg"];
@@ -354,6 +371,12 @@ public sealed class SceneGridViewModelTests
         var user = T(@"E:\hdri\snow.jpeg");
         Assert.True(user.CanRemove);
         Assert.NotEqual(TileKind.Bundled, user.Kind);
+
+        config.UserImages = [@"E:\hdri\farm.jpeg"];
+        var farm = T("bundled:farm");
+        Assert.Equal((TileKind.Bundled, "Farm", false), (farm.Kind, farm.Label, farm.CanRemove));
+        Assert.True(T(@"E:\hdri\farm.jpeg").CanRemove);
+        Assert.NotEqual(TileKind.Bundled, T(@"E:\hdri\farm.jpeg").Kind);
     }
 
     [Fact] // [EDGE-hdri-backdrop-92]
