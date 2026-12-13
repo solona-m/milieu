@@ -142,7 +142,7 @@ public class BundledBackdropsTests(ITestOutputHelper output)
         Assert.Contains("`backdrops-v4`", downloads);
         Assert.Contains("published 2026-12-12", downloads);
         Assert.Contains("confirmed the Adobe Stock licences", downloads);
-        Assert.Contains("checked both scenes in game", downloads);
+        Assert.Contains("checked both scenes in game after publishing", downloads);
         var adr = File.ReadAllText(Path.Combine(RepoPaths.Root(), "docs", "adr", "0005-pre-converted-bundled-backdrops.md"));
         var amendment = adr[adr.IndexOf("2026-12-12", StringComparison.Ordinal)..];
         Assert.Contains("`backdrops-v4`", amendment);
@@ -151,6 +151,7 @@ public class BundledBackdropsTests(ITestOutputHelper output)
         Assert.Contains("confirmed the licence", amendment);
         Assert.Contains("the in-game check still\n  comes before the tag", amendment.Replace("\r\n", "\n"));
         Assert.Contains("published on 2026-12-12", amendment);
+        Assert.Contains("the in-game check came after publishing", amendment);
     }
 
     // The sky/ground line of a strip scene: per row, the mean "blueness" B - (R+G)/2 over the given columns; the horizon

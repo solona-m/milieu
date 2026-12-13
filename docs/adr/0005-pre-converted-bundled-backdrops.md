@@ -78,7 +78,7 @@ so 14 scenes, 626,350,368 bytes (597.3 MiB) per set.
   then a v4 build shows every scene not already on disk as "Not published yet". The owner confirmed the licence on
   2026-12-12 (the same as the other scenes) and had the branch merged into `test` and pushed; the in-game check still
   comes before the tag. `backdrops-v4` was tagged at that merge and published on 2026-12-12, 14 assets matching the
-  pins.
+  pins; at the owner's request the in-game check came after publishing, and the owner found both scenes good.
 
 ## Consequences
 
