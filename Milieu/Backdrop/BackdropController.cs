@@ -851,7 +851,7 @@ public sealed class BackdropController : Gui.IGridController
             log.Information("[Milieu] The backdrop's own lights would sit too far from the dome at this height; showing it without them.");
         byte[] BuildWith(VfxLightPlan l) => DomeAvfxBuilder.Build(new DomeAvfxParams(tex.GamePath, build.Radius, build.VerticalScale,
             build.URepeat, build.VRepeat, build.Flip, config.Brightness, shape.FloorY, Lights: l.Lights.Count > 0 ? l.Lights : null,
-            Mesh: shape.Kind));
+            Mesh: shape.Kind, ScreenDraw: config.Mode == DomeMode.Room));
         try
         {
             try { avfx = BuildWith(lights); }
@@ -941,7 +941,8 @@ public sealed class BackdropController : Gui.IGridController
             avfx = DomeAvfxBuilder.Build(new DomeAvfxParams(tex.GamePath, config.Current.Radius, build.VerticalScale,
                 build.URepeat, build.VRepeat, build.Flip, config.Brightness, shape.FloorY,
                 BakedHeight: shape.CentreHeight, BakedYawRadians: bakedYaw, AttachToOwner: true,
-                EmitterBaseHeight: anchorY, Lights: lights.Lights, Mesh: shape.Kind));
+                EmitterBaseHeight: anchorY, Lights: lights.Lights, Mesh: shape.Kind,
+                ScreenDraw: config.Mode == DomeMode.Room));
             log.Information($"[Milieu] Synced dome anchor height {anchorY:0.00} (player world Y).");
             LogLights("Synced", lights, new Vector3(0, LightRigLayout.AnchorHeight, 0));
         }

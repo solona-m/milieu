@@ -892,7 +892,7 @@ public sealed class BackdropControllerTests : IDisposable
             var set = p.Sets[^1];
             var tex = set.Keys.First(k => !k.EndsWith(".avfx"));
             var expected = DomeAvfxBuilder.Build(new DomeAvfxParams(tex, 10, 1, cfg.HorizontalRepeat, cfg.VerticalRepeat, cfg.FlipHorizontal,
-                                                                    cfg.Brightness, FloorY: 0.16f));
+                                                                    cfg.Brightness, FloorY: 0.16f, ScreenDraw: true));
             Assert.Equal(expected, File.ReadAllBytes(set.Values.Single(v => v.EndsWith(".avfx"))));
         }
     }
