@@ -250,13 +250,20 @@ public sealed class BackdropController : Gui.IGridController
     private bool? failedLocalGPose;
     private volatile bool localLightsLatched;
 
-    /// <summary>The draw mode the last build used (docs/adr/0003): Screen for a Room dome or while indoors.</summary>
+    /// <summary>
+    /// The draw mode of the last build attempt (docs/adr/0003): Screen for a Room dome or while indoors. Set before the
+    /// build, so a failed build is not retried every tick; the shown dome then keeps its mode until indoors changes again.
+    /// A rebuild posted just before a loading screen spawns with the mode it was built with (accepted, rare).
+    /// </summary>
     private bool builtScreenDraw;
 
     private bool ScreenDrawWanted => config.Mode == DomeMode.Room || game.IsIndoors;
 
-    /// <summary>Indoors changed since the last build (a zone change): the dome is rebuilt rather than respawned.</summary>
-    private bool ScreenDrawStale => texture != null && builtScreenDraw != ScreenDrawWanted;
+    /// <summary>
+    /// Indoors changed since the last build (a zone change): the dome is rebuilt rather than respawned. Only while what is
+    /// live matches the configured delivery: a mismatch goes through Show (teardown and the first-upload gate, ADR 0006).
+    /// </summary>
+    private bool ScreenDrawStale => texture != null && builtScreenDraw != ScreenDrawWanted && LiveDelivery == EffectiveDelivery;
     private bool? lastGPose;
     private bool lastSceneLighting;
     private int seenGeneration;

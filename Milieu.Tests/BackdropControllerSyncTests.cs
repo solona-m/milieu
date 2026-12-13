@@ -1059,6 +1059,51 @@ public sealed class BackdropControllerSyncTests : IDisposable
     }
 
     [Fact]
+    public void Synced_IndoorsChanged_RegisterRefused_DoesNotRetryEveryTick()
+    {
+        ShowSynced();
+        pen.SetSyncedResult = 9;
+        var calls = pen.SyncCalls.Count(x => x == "SetSynced");
+        game.IsIndoors = true;
+        Ticks(20);
+        var after = pen.SyncCalls.Count(x => x == "SetSynced");
+        Assert.True(after > calls);                                           // the rebuild was attempted
+        Ticks(60);
+        Assert.Equal(after, pen.SyncCalls.Count(x => x == "SetSynced"));    // and not retried every tick
+    }
+
+    [Fact]
+    public void LocalDomeUnderSyncedConfig_IndoorsChanged_NeverRegistersSynced()
+    {
+        config.SyncUploadNoticeShown = false;
+        ShowLocal();
+        var localSets = pen.Sets.Count;
+        config.Delivery = DeliveryMode.MadBirdRing;     // no ApplyDelivery: Show was blocked
+        game.BetweenAreas = true;
+        c.Tick();
+        game.BetweenAreas = false;
+        game.IsIndoors = true;
+        Ticks(BackdropController.RespawnDelayFrames + 5);
+        Assert.DoesNotContain("SetSynced", pen.SyncCalls);   // nothing reaches PSync without Show's upload notice
+        Assert.Empty(pen.SyncSets);
+        Assert.Equal(localSets, pen.Sets.Count);              // the old local file respawns, not a rebuild
+        Assert.False(config.SyncUploadNoticeShown);
+    }
+
+    [Fact]
+    public void SyncedDomeUnderLocalConfig_IndoorsChanged_NeverRegistersLocal()
+    {
+        ShowSynced();
+        var syncSets = pen.SyncSets.Count;
+        config.Delivery = DeliveryMode.Local;           // no ApplyDelivery
+        game.IsIndoors = true;
+        Ticks(20);
+        Assert.Empty(pen.Sets);
+        Assert.Empty(spawner.Spawns);
+        Assert.Equal(syncSets, pen.SyncSets.Count);
+    }
+
+    [Fact]
     public void Synced_IndoorsChanged_RebuildsOnce()
     {
         ShowSynced();

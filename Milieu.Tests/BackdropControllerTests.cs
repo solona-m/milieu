@@ -128,6 +128,20 @@ public sealed class BackdropControllerTests : IDisposable
     }
 
     [Fact]
+    public void ZoneChange_IndoorsChanged_RebuildFails_NoRetryStorm()
+    {
+        ShowAndSpawn();
+        game.BetweenAreas = true;
+        c.Tick();
+        game.BetweenAreas = false;
+        game.IsIndoors = true;
+        penumbra.SetSucceeds = false;
+        var sets = penumbra.Calls.Count(x => x == "Set");
+        Ticks(BackdropController.RespawnDelayFrames * 4);
+        Assert.Equal(sets + 1, penumbra.Calls.Count(x => x == "Set"));   // one attempt, not one per tick
+    }
+
+    [Fact]
     public void ZoneChange_IndoorsUnchanged_RespawnsTheSameFile()
     {
         game.IsIndoors = true;
