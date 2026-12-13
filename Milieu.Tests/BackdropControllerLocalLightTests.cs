@@ -948,6 +948,6 @@ public sealed class BackdropControllerLocalLightTests : IDisposable
         Assert.False(c.Lit!.View.LowerHalfHidden);
         var tex = pen.Sets[^1].First(kv => !kv.Key.EndsWith(".avfx")).Key;
         Assert.Equal(DomeAvfxBuilder.Build(new DomeAvfxParams(tex, 10f, 1f, config.HorizontalRepeat, config.VerticalRepeat, config.FlipHorizontal,
-                                                              config.Brightness, Lights: today.Lights)), AvfxBytes());
+                                                              config.Brightness, Lights: today.Lights, ScreenDraw: true)), AvfxBytes());
     }
 }

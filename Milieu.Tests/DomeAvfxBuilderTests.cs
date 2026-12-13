@@ -16,6 +16,13 @@ public class DomeAvfxBuilderTests
 
     private static ChunkNode Build(DomeAvfxParams p) => AvfxChunkReader.Parse(DomeAvfxBuilder.Build(p));
 
+    [Fact]
+    public void DrawMode_IsScreenOnlyForAnIndoorDome()
+    {
+        Assert.Equal(8, Build(Params()).Need("Ptcl").Need("RMT").AsInt());
+        Assert.Equal(4, Build(Params() with { ScreenDraw = true }).Need("Ptcl").Need("RMT").AsInt());
+    }
+
     [Fact] // [AC-hdri-backdrop-1]
     public void Structure_ParsesBack_WithConsistentChain()
     {
