@@ -1044,6 +1044,30 @@ public sealed class BackdropControllerSyncTests : IDisposable
         var pos = root.Need("Ptcl").Need("Pos").Child("Y");
         Assert.Equal(1.6f, pos!.CurveValue());   // both centred at the camera height [AC-half-dome-12]
         Assert.Equal(open ? 28 * 97 : 9894, root.Need("Modl").Need("VDrw").Data.Length / 36);
+        Assert.Equal(DomeAvfxBuilder.DrawModeScreen, root.Need("Ptcl").Need("RMT").AsInt());   // a Room dome draws in Screen mode
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Synced_SkyDome_DrawModeFollowsIndoors(bool indoors)
+    {
+        game.IsIndoors = indoors;
+        ShowSynced();
+        var root = Avfx(pen.SyncSets[^1].Paths["chara/accessory/a0028/vfx/eff/va0001.avfx"]);
+        Assert.Equal(indoors ? DomeAvfxBuilder.DrawModeScreen : DomeAvfxBuilder.DrawModeOpacity, root.Need("Ptcl").Need("RMT").AsInt());
+    }
+
+    [Fact]
+    public void Synced_IndoorsChanged_RebuildsOnce()
+    {
+        ShowSynced();
+        var count = pen.SyncSets.Count;
+        game.IsIndoors = true;
+        for (var i = 0; i < 5; i++) c.Tick();
+        Assert.Equal(count + 1, pen.SyncSets.Count);
+        var root = Avfx(pen.SyncSets[^1].Paths["chara/accessory/a0028/vfx/eff/va0001.avfx"]);
+        Assert.Equal(DomeAvfxBuilder.DrawModeScreen, root.Need("Ptcl").Need("RMT").AsInt());
     }
 
     [Fact] // [AC-half-dome-6]

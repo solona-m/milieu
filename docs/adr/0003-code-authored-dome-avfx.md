@@ -65,3 +65,16 @@ local delivery stays runtime-placed with the reference's flags, byte-identical.
 Easier: any image, any size, no third-party VFX shipped, and the structure is tested.
 Harder: a wrong chunk crashes the client without a managed exception, so the builder's tests and self-check are the
 safety net, and a game patch that changes the AVFX format needs this file revisited.
+
+## Amendment 2026-12-13: Screen draw mode indoors
+
+The owner asked for Screen draw mode for indoor backdrops. The particle's draw mode (`Ptcl` `RMT`, VFXEditor's "Draw
+Mode") is Screen (4) when the dome is a Room dome, or when the player is inside a housing interior
+(`HousingManager.IsInside`, as Brio reads it). That covers a house, an apartment, a private chamber or a company
+workshop. Otherwise it stays the reference's Opacity (8). This applies to local and synced domes alike. Each build
+records the mode it used. After a zone change, a local dome whose indoor state changed is rebuilt rather than
+respawned, and a synced dome is rebuilt once the game is ready. Screen is a valid value used by vanilla VFX; with the
+flag off, the output is byte-identical to before (the golden matrix).
+
+UNVERIFIED in game: how a Screen dome looks, locally and to a PSync pair. Dark parts of the image let the scene show
+through, and bright parts wash out. Inns and other indoor zones that aren't housing still use Opacity.

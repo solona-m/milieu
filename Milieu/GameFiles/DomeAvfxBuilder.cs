@@ -41,7 +41,7 @@ internal sealed record DomeAvfxParams(
     DomeMeshKind? Mesh = null,
     bool ScreenDraw = false)
 {
-    /// <summary>The particle's draw mode (RMT): Screen (4) for an indoor (Room) dome, else Opacity (8) as the reference.</summary>
+    /// <summary>The particle's draw mode (RMT): Screen (4) when <see cref="ScreenDraw"/>, else Opacity (8) as the reference.</summary>
     public int DrawMode => ScreenDraw ? DomeAvfxBuilder.DrawModeScreen : DomeAvfxBuilder.DrawModeOpacity;
 
     /// <summary>The mesh actually built: <see cref="Mesh"/>, or when null the pre-0015 rule (no floor = sphere, else the legacy floor).</summary>
@@ -238,7 +238,7 @@ internal static class DomeAvfxBuilder
         w.Begin("Ptcl").Int("LpSt", 0).Int("LpEd", 0)
          .Int("PrVT", 5)          // Model
          .Int("RBDT", 2).Int("RoOT", 2).Int("CCOT", 0)
-         .Int("RMT", p.DrawMode)  // Opacity as the reference; Screen for an indoor (Room) dome
+         .Int("RMT", p.DrawMode)  // Opacity as the reference, or Screen (docs/adr/0003)
          .Int("CulT", 0).Int("EnvT", 0).Int("DirT", 0).Int("UVPT", 0).Int("DwPr", 1).Int("DsDt", 1).Int("DsDw", 1)
          .Int("DsSp", 0).Int("Coll", -1).Int("bS11", 0).Int("bATM", 0).Int("bAFg", 0).Int("bNea", 0).Int("bFar", 0)
          .Float("NeSt", 0).Float("NeEd", 1).Float("FaSt", 50).Float("FaEd", 60).Int("FaBP", 0)

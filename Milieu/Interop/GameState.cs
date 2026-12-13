@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using Milieu.Backdrop;
 
 namespace Milieu.Interop;
@@ -18,6 +19,16 @@ public sealed class GameState(IClientState clientState, ICondition condition, IO
     public Vector3? PlayerPosition => objects.LocalPlayer?.Position;
 
     public bool IsGPosing => clientState.IsGPosing;
+
+    /// <summary>HousingManager's own IsInside (as Brio reads it), false while there is no housing manager.</summary>
+    public unsafe bool IsIndoors
+    {
+        get
+        {
+            var housing = HousingManager.Instance();
+            return housing != null && housing->IsInside();
+        }
+    }
 
     public static bool IsBetweenAreas(Func<ConditionFlag, bool> flag) => flag(ConditionFlag.BetweenAreas) || flag(ConditionFlag.BetweenAreas51);
 
