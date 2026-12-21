@@ -114,6 +114,24 @@ public sealed class MainWindow : Window, IDisposable
         using var id = ImRaii.PushId(tile.Id);
         using var group = ImRaii.Group();
         var start = ImGui.GetCursorScreenPos();
+        var end = start + size + ImGui.GetStyle().FramePadding * 2;
+
+        // The remove hit area is submitted BEFORE the tile button: ImGui gives the hover (and so
+        // the click) to the first item submitted under the mouse, so a button submitted after the
+        // tile, on top of it, could never be clicked. Its glyph is drawn after, so it shows on top.
+        var removeClicked = false;
+        var removeHovered = false;
+        var removeSide = ImGui.GetTextLineHeight() + 4 * ImGuiHelpers.GlobalScale;
+        var removeMin = new Vector2(end.X - removeSide - 3 * ImGuiHelpers.GlobalScale, start.Y + 3 * ImGuiHelpers.GlobalScale);
+        if (tile.CanRemove)
+        {
+            ImGui.SetCursorScreenPos(removeMin);
+            removeClicked = ImGui.InvisibleButton("remove", new Vector2(removeSide, removeSide));
+            removeHovered = ImGui.IsItemHovered();
+            if (removeHovered) ImGui.SetTooltip("Remove from the list");
+            ImGui.SetCursorScreenPos(start);
+        }
+
         var wrap = thumbs.Get(tile);
         bool clicked;
         if (wrap != null) clicked = ImGui.ImageButton(wrap.Handle, size, Vector2.Zero, Vector2.One);
@@ -122,7 +140,6 @@ public sealed class MainWindow : Window, IDisposable
         if (ImGui.IsItemHovered() && tile.Kind == TileKind.User) ImGui.SetTooltip(tile.Id);
 
         var draw = ImGui.GetWindowDrawList();
-        var end = start + size + ImGui.GetStyle().FramePadding * 2;
         if (tile.Selected) draw.AddRect(start, end, ImGui.GetColorU32(new Vector4(1f, 0.75f, 0.2f, 1f)), 4, ImDrawFlags.None, 3 * ImGuiHelpers.GlobalScale);
         if (tile.Overlay.Length > 0)
         {
@@ -133,9 +150,12 @@ public sealed class MainWindow : Window, IDisposable
         }
         if (tile.CanRemove)
         {
-            ImGui.SetCursorScreenPos(new Vector2(end.X - 22 * ImGuiHelpers.GlobalScale, start.Y + 2));
-            if (ImGui.SmallButton("×")) grid.Remove(tile);
-            ImGui.SetCursorScreenPos(new Vector2(start.X, end.Y));
+            var removeMax = removeMin + new Vector2(removeSide, removeSide);
+            var bg = ImGui.GetStyle().Colors[(int)(removeHovered ? ImGuiCol.ButtonHovered : ImGuiCol.Button)];
+            draw.AddRectFilled(removeMin, removeMax, ImGui.GetColorU32(bg with { W = 0.9f }), 3);
+            var glyph = ImGui.CalcTextSize("×");
+            draw.AddText(removeMin + (new Vector2(removeSide, removeSide) - glyph) / 2, ImGui.GetColorU32(Vector4.One), "×");
+            if (removeClicked) grid.Remove(tile);
         }
         ImGui.TextUnformatted(tile.Kind == TileKind.None ? "None" : tile.Label);
     }
