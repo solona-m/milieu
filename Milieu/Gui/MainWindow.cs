@@ -137,7 +137,7 @@ public sealed class MainWindow : Window, IDisposable
         if (wrap != null) clicked = ImGui.ImageButton(wrap.Handle, size, Vector2.Zero, Vector2.One);
         else clicked = ImGui.Button(tile.Kind == TileKind.None ? "None" : tile.Label, size + ImGui.GetStyle().FramePadding * 2);
         if (clicked) grid.Click(tile);
-        if (ImGui.IsItemHovered() && tile.Kind == TileKind.User) ImGui.SetTooltip(tile.Id);
+        if (ImGui.IsItemHovered() && !removeHovered && tile.Kind == TileKind.User) ImGui.SetTooltip(tile.Id);
 
         var draw = ImGui.GetWindowDrawList();
         if (tile.Selected) draw.AddRect(start, end, ImGui.GetColorU32(new Vector4(1f, 0.75f, 0.2f, 1f)), 4, ImDrawFlags.None, 3 * ImGuiHelpers.GlobalScale);
