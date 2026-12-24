@@ -1038,13 +1038,82 @@ public sealed class BackdropControllerSyncTests : IDisposable
     {
         config.Mode = DomeMode.Room;
         config.Room.Bottom = open ? DomeBottom.Open : DomeBottom.ImageFloor;
+        game.IsIndoors = true;
         ShowSynced();
         var dome = pen.SyncSets[^1].Paths["chara/accessory/a0028/vfx/eff/va0001.avfx"];
         var root = Avfx(dome);
         var pos = root.Need("Ptcl").Need("Pos").Child("Y");
         Assert.Equal(1.6f, pos!.CurveValue());   // both centred at the camera height [AC-half-dome-12]
-        Assert.Equal(8, root.Need("Ptcl").Need("RMT").AsInt());   // a Room dome is opaque too (ADR 0003)
         Assert.Equal(open ? 28 * 97 : 9894, root.Need("Modl").Need("VDrw").Data.Length / 36);
+        Assert.Equal(DomeAvfxBuilder.DrawModeOpacity, root.Need("Ptcl").Need("RMT").AsInt());   // a Room dome is opaque, also indoors
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Synced_SkyDome_DrawModeFollowsIndoors(bool indoors)
+    {
+        game.IsIndoors = indoors;
+        ShowSynced();
+        var root = Avfx(pen.SyncSets[^1].Paths["chara/accessory/a0028/vfx/eff/va0001.avfx"]);
+        Assert.Equal(indoors ? DomeAvfxBuilder.DrawModeScreen : DomeAvfxBuilder.DrawModeOpacity, root.Need("Ptcl").Need("RMT").AsInt());
+    }
+
+    [Fact]
+    public void Synced_IndoorsChanged_RegisterRefused_DoesNotRetryEveryTick()
+    {
+        ShowSynced();
+        pen.SetSyncedResult = 9;
+        var calls = pen.SyncCalls.Count(x => x == "SetSynced");
+        game.IsIndoors = true;
+        Ticks(20);
+        var after = pen.SyncCalls.Count(x => x == "SetSynced");
+        Assert.True(after > calls);                                           // the rebuild was attempted
+        Ticks(60);
+        Assert.Equal(after, pen.SyncCalls.Count(x => x == "SetSynced"));    // and not retried every tick
+    }
+
+    [Fact]
+    public void LocalDomeUnderSyncedConfig_IndoorsChanged_NeverRegistersSynced()
+    {
+        config.SyncUploadNoticeShown = false;
+        ShowLocal();
+        var localSets = pen.Sets.Count;
+        config.Delivery = DeliveryMode.MadBirdRing;     // no ApplyDelivery: Show was blocked
+        game.BetweenAreas = true;
+        c.Tick();
+        game.BetweenAreas = false;
+        game.IsIndoors = true;
+        Ticks(BackdropController.RespawnDelayFrames + 5);
+        Assert.DoesNotContain("SetSynced", pen.SyncCalls);   // nothing reaches PSync without Show's upload notice
+        Assert.Empty(pen.SyncSets);
+        Assert.Equal(localSets, pen.Sets.Count);              // the old local file respawns, not a rebuild
+        Assert.False(config.SyncUploadNoticeShown);
+    }
+
+    [Fact]
+    public void SyncedDomeUnderLocalConfig_IndoorsChanged_NeverRegistersLocal()
+    {
+        ShowSynced();
+        var syncSets = pen.SyncSets.Count;
+        config.Delivery = DeliveryMode.Local;           // no ApplyDelivery
+        game.IsIndoors = true;
+        Ticks(20);
+        Assert.Empty(pen.Sets);
+        Assert.Empty(spawner.Spawns);
+        Assert.Equal(syncSets, pen.SyncSets.Count);
+    }
+
+    [Fact]
+    public void Synced_IndoorsChanged_RebuildsOnce()
+    {
+        ShowSynced();
+        var count = pen.SyncSets.Count;
+        game.IsIndoors = true;
+        for (var i = 0; i < 5; i++) c.Tick();
+        Assert.Equal(count + 1, pen.SyncSets.Count);
+        var root = Avfx(pen.SyncSets[^1].Paths["chara/accessory/a0028/vfx/eff/va0001.avfx"]);
+        Assert.Equal(DomeAvfxBuilder.DrawModeScreen, root.Need("Ptcl").Need("RMT").AsInt());
     }
 
     [Fact] // [AC-half-dome-6]

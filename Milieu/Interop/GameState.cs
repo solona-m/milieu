@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using Milieu.Backdrop;
 
 namespace Milieu.Interop;
@@ -18,6 +19,22 @@ public sealed class GameState(IClientState clientState, ICondition condition, IO
     public Vector3? PlayerPosition => objects.LocalPlayer?.Position;
 
     public bool IsGPosing => clientState.IsGPosing;
+
+    /// <summary>
+    /// Inside a housing interior: ClientStructs' HousingManager has an IndoorTerritory (Brio reads the same pair). Read
+    /// through the static address pointer, never the generated <c>Instance()</c>/<c>IsInside()</c>, which throw when a
+    /// signature doesn't resolve after a patch; unresolved or not created reads as outdoors. No game function is called.
+    /// </summary>
+    public unsafe bool IsIndoors
+    {
+        get
+        {
+            var pp = HousingManager.StaticAddressPointers.ppInstance;
+            if (pp == null) return false;
+            var housing = *pp;
+            return housing != null && housing->IndoorTerritory != null;
+        }
+    }
 
     public static bool IsBetweenAreas(Func<ConditionFlag, bool> flag) => flag(ConditionFlag.BetweenAreas) || flag(ConditionFlag.BetweenAreas51);
 

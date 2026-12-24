@@ -79,8 +79,9 @@ flag off, the output is byte-identical to before (the golden matrix).
 UNVERIFIED in game: how a Screen dome looks, locally and to a PSync pair. Dark parts of the image let the scene show
 through, and bright parts wash out. Inns and other indoor zones that aren't housing still use Opacity.
 
-## Amendment 2026-12-23: Opacity everywhere again
+## Amendment 2026-12-23: Room domes are opaque again
 
-Supersedes the 2026-12-13 amendment. In game, every backdrop looked semi-transparent in Room mode: Screen adds the image
-to the scene behind it, so the room shows through wherever the image isn't bright. Every dome, Room or Sky, indoors or
-out, local or synced, draws in the reference's Opacity (8) again, and the indoor check and its rebuild are removed.
+Narrows the 2026-12-13 amendment. In game, every backdrop looked semi-transparent in Room mode: Screen adds the image to
+the scene behind it, so the room shows through wherever the image isn't bright. A Room dome, local or synced, now always
+draws in the reference's Opacity (8), indoors or out. By the owner's decision a Sky dome keeps Screen (4) inside a housing
+interior and Opacity elsewhere, with the same rebuild when that changes.
