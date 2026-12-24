@@ -85,3 +85,5 @@ Narrows the 2026-12-13 amendment. In game, every backdrop looked semi-transparen
 the scene behind it, so the room shows through wherever the image isn't bright. A Room dome, local or synced, now always
 draws in the reference's Opacity (8), indoors or out. By the owner's decision a Sky dome keeps Screen (4) inside a housing
 interior and Opacity elsewhere, with the same rebuild when that changes.
+
+UNVERIFIED in game: that a Room dome now looks solid inside a house, locally and to a PSync pair (build 69).

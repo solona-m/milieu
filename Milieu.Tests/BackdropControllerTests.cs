@@ -108,6 +108,24 @@ public sealed class BackdropControllerTests : IDisposable
     }
 
     [Fact]
+    public void ModeChanged_Indoors_RebuildsOnceWithThatModesDrawMode()
+    {
+        game.IsIndoors = true;
+        config.Mode = DomeMode.Room;
+        ShowAndSpawn();
+        Assert.Equal(DomeAvfxBuilder.DrawModeOpacity, ShownDrawMode());
+        foreach (var (mode, draw) in new[] { (DomeMode.Sky, DomeAvfxBuilder.DrawModeScreen), (DomeMode.Room, DomeAvfxBuilder.DrawModeOpacity) })
+        {
+            var sets = penumbra.Sets.Count;
+            config.Mode = mode;
+            c.ApplyRebuild();
+            Ticks(20);
+            Assert.Equal(sets + 1, penumbra.Sets.Count);
+            Assert.Equal(draw, ShownDrawMode());
+        }
+    }
+
+    [Fact]
     public void RoomDome_StaysOpaque_AndIsNotRebuilt_WhenIndoorsChanges()
     {
         config.Mode = DomeMode.Room;

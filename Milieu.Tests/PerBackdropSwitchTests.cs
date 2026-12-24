@@ -192,6 +192,29 @@ public sealed class PerBackdropSwitchTests : IDisposable
         Assert.Equal((DeliveryMode.MadBirdRing, true), (config.Delivery, config.SyncUploadNoticeShown));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Switch_Indoors_RoomIsOpaque_SkyIsScreen_OneRegistrationEach(bool syncedDelivery)
+    {
+        game.IsIndoors = true;
+        if (syncedDelivery) config.Delivery = DeliveryMode.MadBirdRing;
+        int Registrations() => syncedDelivery ? pen.SyncSets.Count : pen.Sets.Count;
+        int DrawMode() => (syncedDelivery ? AvfxChunkReader.Parse(File.ReadAllBytes(pen.SyncSets[^1].Paths[RingPath])) : LocalDome())
+                          .Need("Ptcl").Need("RMT").AsInt();
+        Click(a);
+        Assert.Equal(DomeAvfxBuilder.DrawModeOpacity, DrawMode());
+        foreach (var (id, mode) in new[] { (b, DomeAvfxBuilder.DrawModeScreen), (a, DomeAvfxBuilder.DrawModeOpacity) })
+        {
+            var before = Registrations();
+            Click(id);
+            Tick(125);                                     // 2 s: nothing follows
+            Assert.Equal(BackdropState.Shown, c.State);
+            Assert.Equal(before + 1, Registrations());
+            Assert.Equal(mode, DrawMode());
+        }
+    }
+
     [Theory] // [AC-per-backdrop-settings-11] [EDGE-per-backdrop-settings-17]
     [InlineData(false)]
     [InlineData(true)]
