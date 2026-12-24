@@ -26,6 +26,15 @@ jobs:
           # tag fetch below works without it.
           persist-credentials: false
 
+      # The bundled scenes download from the backdrops-v<N> release the pins name; a plugin released before it shows
+      # "Not published yet" on every scene. First, so nothing is built or published when it fails (ADR 0007).
+      - name: Check the pinned backdrops are published
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          & ./tools/check-backdrops.ps1
+
       - name: Download Dalamud
         shell: pwsh
         run: |

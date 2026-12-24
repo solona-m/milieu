@@ -80,6 +80,9 @@ so 14 scenes, 626,350,368 bytes (597.3 MiB) per set.
   comes before the tag. `backdrops-v4` was tagged at that merge and published on 2026-12-12, 14 assets matching the
   pins; at the owner's request the in-game check came after publishing, and the owner found both scenes good.
 
+Amendment (2026-12-23, issue #6): "publish the backdrops before a plugin tag pins them" is now enforced:
+`tools/check-backdrops.ps1` fails both release workflows while a pinned scene isn't published (ADR 0007).
+
 ## Consequences
 
 Easier: a bundled scene shows within a couple of seconds of downloading; players never wait for BC7.

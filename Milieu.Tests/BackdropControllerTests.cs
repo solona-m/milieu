@@ -143,7 +143,7 @@ public sealed class BackdropControllerTests : IDisposable
         Assert.Equal(DomeAvfxBuilder.DrawModeOpacity, ShownDrawMode());   // and a build made indoors is opaque too
     }
 
-    [Theory]
+    [Theory] // [EDGE-issues-3-6-hardening-14]
     [InlineData(false, true)]
     [InlineData(true, false)]
     public void ZoneChange_IndoorsChanged_RebuildsWithTheOtherDrawMode(bool before, bool after)

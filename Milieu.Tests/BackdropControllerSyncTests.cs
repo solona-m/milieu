@@ -1104,7 +1104,7 @@ public sealed class BackdropControllerSyncTests : IDisposable
         Assert.Equal(syncSets, pen.SyncSets.Count);
     }
 
-    [Fact]
+    [Fact] // [EDGE-issues-3-6-hardening-14]
     public void Synced_IndoorsChanged_RebuildsOnce()
     {
         ShowSynced();

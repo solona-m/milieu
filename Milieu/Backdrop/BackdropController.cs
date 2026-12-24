@@ -262,8 +262,11 @@ public sealed class BackdropController : Gui.IGridController
     /// <summary>
     /// Indoors changed since the last build (a zone change): the dome is rebuilt rather than respawned. Only while what is
     /// live matches the configured delivery: a mismatch goes through Show (teardown and the first-upload gate, ADR 0006).
+    /// And only while the loaded texture is the selected backdrop's: after a failed conversion or a blocked switch the
+    /// config describes another backdrop, whose settings must not be applied to this image.
     /// </summary>
-    private bool ScreenDrawStale => texture != null && builtScreenDraw != ScreenDrawWanted && LiveDelivery == EffectiveDelivery;
+    private bool ScreenDrawStale => texture != null && builtScreenDraw != ScreenDrawWanted && LiveDelivery == EffectiveDelivery
+                                    && string.Equals(textureImagePath, config.ImagePath, StringComparison.OrdinalIgnoreCase);
     private bool? lastGPose;
     private bool lastSceneLighting;
     private int seenGeneration;
