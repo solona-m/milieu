@@ -83,7 +83,7 @@ public sealed class BackdropControllerTests : IDisposable
         ShowAndSpawn();
         var avfx = AvfxChunkReader.Parse(File.ReadAllBytes(penumbra.Current!.Values.Single(v => v.EndsWith(".avfx"))));
         Assert.Equal(10f, avfx.Need("Ptcl").Need("Scl").Need("X").CurveValue());
-        Assert.Equal(DomeAvfxBuilder.DrawModeScreen, avfx.Need("Ptcl").Need("RMT").AsInt());   // a Room dome draws in Screen mode
+        Assert.Equal(8, avfx.Need("Ptcl").Need("RMT").AsInt());   // a Room dome is opaque too, not see-through (ADR 0003)
         Assert.Equal(game.PlayerPosition!.Value.Y + 1.6f, spawner.Spawns[^1].Pos.Y, 4);
 
         config.Room.Radius = 25;
@@ -93,66 +93,6 @@ public sealed class BackdropControllerTests : IDisposable
         c.Tick();
         var sky = AvfxChunkReader.Parse(File.ReadAllBytes(penumbra.Current!.Values.Single(v => v.EndsWith(".avfx"))));
         Assert.Equal(20000f, sky.Need("Ptcl").Need("Scl").Need("X").CurveValue());
-        Assert.Equal(DomeAvfxBuilder.DrawModeOpacity, sky.Need("Ptcl").Need("RMT").AsInt());   // outdoors a Sky dome keeps Opacity
-    }
-
-    private int ShownDrawMode() =>
-        AvfxChunkReader.Parse(File.ReadAllBytes(penumbra.Current!.Values.Single(v => v.EndsWith(".avfx")))).Need("Ptcl").Need("RMT").AsInt();
-
-    [Fact]
-    public void SkyDome_Indoors_DrawsInScreenMode()
-    {
-        game.IsIndoors = true;
-        ShowAndSpawn();
-        Assert.Equal(DomeAvfxBuilder.DrawModeScreen, ShownDrawMode());
-    }
-
-    [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public void ZoneChange_IndoorsChanged_RebuildsWithTheOtherDrawMode(bool before, bool after)
-    {
-        game.IsIndoors = before;
-        var h = ShowAndSpawn();
-        var firstAvfx = penumbra.Current!.Keys.Single(k => k.EndsWith(".avfx"));
-        game.BetweenAreas = true;
-        c.Tick();
-        Assert.True(h.IsDead);
-        game.BetweenAreas = false;
-        game.IsIndoors = after;
-        Ticks(BackdropController.RespawnDelayFrames + 2);
-        Assert.Equal(BackdropState.Shown, c.State);
-        Assert.NotEqual(firstAvfx, penumbra.Current!.Keys.Single(k => k.EndsWith(".avfx")));
-        Assert.Equal(after ? DomeAvfxBuilder.DrawModeScreen : DomeAvfxBuilder.DrawModeOpacity, ShownDrawMode());
-        Assert.Equal(2, spawner.Spawns.Count);
-    }
-
-    [Fact]
-    public void ZoneChange_IndoorsChanged_RebuildFails_NoRetryStorm()
-    {
-        ShowAndSpawn();
-        game.BetweenAreas = true;
-        c.Tick();
-        game.BetweenAreas = false;
-        game.IsIndoors = true;
-        penumbra.SetSucceeds = false;
-        var sets = penumbra.Calls.Count(x => x == "Set");
-        Ticks(BackdropController.RespawnDelayFrames * 4);
-        Assert.Equal(sets + 1, penumbra.Calls.Count(x => x == "Set"));   // one attempt, not one per tick
-    }
-
-    [Fact]
-    public void ZoneChange_IndoorsUnchanged_RespawnsTheSameFile()
-    {
-        game.IsIndoors = true;
-        ShowAndSpawn();
-        var sets = penumbra.Sets.Count;
-        game.BetweenAreas = true;
-        c.Tick();
-        game.BetweenAreas = false;
-        Ticks(BackdropController.RespawnDelayFrames);
-        Assert.Equal(BackdropState.Shown, c.State);
-        Assert.Equal(sets, penumbra.Sets.Count);   // nothing re-registered
     }
 
     [Fact] // [AC-hdri-backdrop-3]
@@ -953,7 +893,7 @@ public sealed class BackdropControllerTests : IDisposable
             var set = p.Sets[^1];
             var tex = set.Keys.First(k => !k.EndsWith(".avfx"));
             var expected = DomeAvfxBuilder.Build(new DomeAvfxParams(tex, 10, 1, cfg.HorizontalRepeat, cfg.VerticalRepeat, cfg.FlipHorizontal,
-                                                                    cfg.Brightness, FloorY: 0.16f, ScreenDraw: true));
+                                                                    cfg.Brightness, FloorY: 0.16f));
             Assert.Equal(expected, File.ReadAllBytes(set.Values.Single(v => v.EndsWith(".avfx"))));
         }
     }

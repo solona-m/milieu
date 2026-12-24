@@ -133,8 +133,7 @@ public sealed class PerBackdropSwitchTests : IDisposable
         var e = config.Backdrops[a];
         var tex = pen.Sets[^1].First(kv => !kv.Key.EndsWith(".avfx")).Key;
         var expected = DomeAvfxBuilder.Build(new DomeAvfxParams(tex, e.Room.Radius, e.Room.VerticalScale, e.HorizontalRepeat, e.VerticalRepeat,
-                                                                e.FlipHorizontal, e.Brightness, e.Room.Shape(true).FloorY, Mesh: e.Room.Shape(true).Kind,
-                                                                ScreenDraw: true));   // A is a Room dome
+                                                                e.FlipHorizontal, e.Brightness, e.Room.Shape(true).FloorY, Mesh: e.Room.Shape(true).Kind));
         Assert.Equal(expected, File.ReadAllBytes(pen.Sets[^1].First(kv => kv.Key.EndsWith(".avfx")).Value));   // A's lighting is off: no lights
     }
 

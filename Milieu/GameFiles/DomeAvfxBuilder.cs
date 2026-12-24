@@ -38,12 +38,8 @@ internal sealed record DomeAvfxParams(
     bool AttachToOwner = false,
     float EmitterBaseHeight = 0f,
     IReadOnlyList<DomeLight>? Lights = null,
-    DomeMeshKind? Mesh = null,
-    bool ScreenDraw = false)
+    DomeMeshKind? Mesh = null)
 {
-    /// <summary>The particle's draw mode (RMT): Screen (4) when <see cref="ScreenDraw"/>, else Opacity (8) as the reference.</summary>
-    public int DrawMode => ScreenDraw ? DomeAvfxBuilder.DrawModeScreen : DomeAvfxBuilder.DrawModeOpacity;
-
     /// <summary>The mesh actually built: <see cref="Mesh"/>, or when null the pre-0015 rule (no floor = sphere, else the legacy floor).</summary>
     public DomeMeshKind MeshKind => Mesh ?? (FloorY == null ? DomeMeshKind.Sphere : DomeMeshKind.LegacyFloor);
 }
@@ -83,10 +79,6 @@ internal static class DomeAvfxBuilder
     public static readonly (int PICd, int ICbS, int ICbR, int ICbP) SyncedAttach = (1, 0, 0, 1);
 
     public static readonly (int PICd, int ICbS, int ICbR, int ICbP) LocalAttach = (3, 1, 1, 1);
-
-    /// <summary>AVFX particle draw modes (VFXEditor's DrawMode enum): Opacity is the reference's; Screen blends the image over the scene.</summary>
-    public const int DrawModeOpacity = 8;
-    public const int DrawModeScreen = 4;
 
     private const int Pi = 1078530011; // the bit pattern of (float)Math.PI, as the reference stores AFXi etc.
 
@@ -238,7 +230,7 @@ internal static class DomeAvfxBuilder
         w.Begin("Ptcl").Int("LpSt", 0).Int("LpEd", 0)
          .Int("PrVT", 5)          // Model
          .Int("RBDT", 2).Int("RoOT", 2).Int("CCOT", 0)
-         .Int("RMT", p.DrawMode)  // Opacity as the reference, or Screen (docs/adr/0003)
+         .Int("RMT", 8)           // render mode as the reference (opaque)
          .Int("CulT", 0).Int("EnvT", 0).Int("DirT", 0).Int("UVPT", 0).Int("DwPr", 1).Int("DsDt", 1).Int("DsDw", 1)
          .Int("DsSp", 0).Int("Coll", -1).Int("bS11", 0).Int("bATM", 0).Int("bAFg", 0).Int("bNea", 0).Int("bFar", 0)
          .Float("NeSt", 0).Float("NeEd", 1).Float("FaSt", 50).Float("FaEd", 60).Int("FaBP", 0)

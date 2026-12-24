@@ -62,9 +62,6 @@ public interface IGameState
 
     /// <summary>In GPose (scene lighting is GPose-only).</summary>
     bool IsGPosing { get; }
-
-    /// <summary>Inside a housing interior (house, apartment, private chamber, company workshop).</summary>
-    bool IsIndoors { get; }
 }
 
 /// <summary>The player's effective Penumbra collection and whether it is assigned to the character individually.</summary>

@@ -249,21 +249,6 @@ public sealed class BackdropController : Gui.IGridController
     /// <summary>The GPose state a local register last failed for: the level check doesn't retry it until an edge or a commit.</summary>
     private bool? failedLocalGPose;
     private volatile bool localLightsLatched;
-
-    /// <summary>
-    /// The draw mode of the last build attempt (docs/adr/0003): Screen for a Room dome or while indoors. Set before the
-    /// build, so a failed build is not retried every tick; the shown dome then keeps its mode until indoors changes again.
-    /// A rebuild posted just before a loading screen spawns with the mode it was built with (accepted, rare).
-    /// </summary>
-    private bool builtScreenDraw;
-
-    private bool ScreenDrawWanted => config.Mode == DomeMode.Room || game.IsIndoors;
-
-    /// <summary>
-    /// Indoors changed since the last build (a zone change): the dome is rebuilt rather than respawned. Only while what is
-    /// live matches the configured delivery: a mismatch goes through Show (teardown and the first-upload gate, ADR 0006).
-    /// </summary>
-    private bool ScreenDrawStale => texture != null && builtScreenDraw != ScreenDrawWanted && LiveDelivery == EffectiveDelivery;
     private bool? lastGPose;
     private bool lastSceneLighting;
     private int seenGeneration;
@@ -855,7 +840,6 @@ public sealed class BackdropController : Gui.IGridController
     /// <summary>Builds the VFX for the texture and the current settings, writes it, and registers both files.</summary>
     private void Register(PreparedTexture tex)
     {
-        builtScreenDraw = ScreenDrawWanted;
         if (IsSynced) { RegisterSynced(tex); return; }
         byte[] avfx;
         var shape = config.Current.Shape(HalfDomeAvailable);
@@ -867,7 +851,7 @@ public sealed class BackdropController : Gui.IGridController
             log.Information("[Milieu] The backdrop's own lights would sit too far from the dome at this height; showing it without them.");
         byte[] BuildWith(VfxLightPlan l) => DomeAvfxBuilder.Build(new DomeAvfxParams(tex.GamePath, build.Radius, build.VerticalScale,
             build.URepeat, build.VRepeat, build.Flip, config.Brightness, shape.FloorY, Lights: l.Lights.Count > 0 ? l.Lights : null,
-            Mesh: shape.Kind, ScreenDraw: builtScreenDraw));
+            Mesh: shape.Kind));
         try
         {
             try { avfx = BuildWith(lights); }
@@ -957,8 +941,7 @@ public sealed class BackdropController : Gui.IGridController
             avfx = DomeAvfxBuilder.Build(new DomeAvfxParams(tex.GamePath, config.Current.Radius, build.VerticalScale,
                 build.URepeat, build.VRepeat, build.Flip, config.Brightness, shape.FloorY,
                 BakedHeight: shape.CentreHeight, BakedYawRadians: bakedYaw, AttachToOwner: true,
-                EmitterBaseHeight: anchorY, Lights: lights.Lights, Mesh: shape.Kind,
-                ScreenDraw: builtScreenDraw));
+                EmitterBaseHeight: anchorY, Lights: lights.Lights, Mesh: shape.Kind));
             log.Information($"[Milieu] Synced dome anchor height {anchorY:0.00} (player world Y).");
             LogLights("Synced", lights, new Vector3(0, LightRigLayout.AnchorHeight, 0));
         }
@@ -1106,7 +1089,6 @@ public sealed class BackdropController : Gui.IGridController
         {
             // The item carries the dome: game readiness doesn't matter. Follow the player's collection if it changes.
             if (ticks % PenumbraRefreshTicks == 0 && synced!.CollectionMoved() && texture != null) Register(texture);
-            else if (game.IsReady && ScreenDrawStale) Register(texture!);
             return;
         }
         if (!game.IsReady)
@@ -1121,7 +1103,6 @@ public sealed class BackdropController : Gui.IGridController
         if (++readyFrames < RespawnDelayFrames || shownAvfxGamePath == null) return;
         if (recenterOnRespawn && game.PlayerPosition is { } p) centre = p;
         recenterOnRespawn = false;
-        if (ScreenDrawStale) { Register(texture!); return; }
         var spawned = SpawnDome(shownAvfxGamePath, shownBuild);
         if (spawned == null) { readyFrames = 0; return; }
         handle = spawned;
