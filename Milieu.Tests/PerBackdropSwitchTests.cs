@@ -133,8 +133,7 @@ public sealed class PerBackdropSwitchTests : IDisposable
         var e = config.Backdrops[a];
         var tex = pen.Sets[^1].First(kv => !kv.Key.EndsWith(".avfx")).Key;
         var expected = DomeAvfxBuilder.Build(new DomeAvfxParams(tex, e.Room.Radius, e.Room.VerticalScale, e.HorizontalRepeat, e.VerticalRepeat,
-                                                                e.FlipHorizontal, e.Brightness, e.Room.Shape(true).FloorY, Mesh: e.Room.Shape(true).Kind,
-                                                                ScreenDraw: true));   // A is a Room dome
+                                                                e.FlipHorizontal, e.Brightness, e.Room.Shape(true).FloorY, Mesh: e.Room.Shape(true).Kind));
         Assert.Equal(expected, File.ReadAllBytes(pen.Sets[^1].First(kv => kv.Key.EndsWith(".avfx")).Value));   // A's lighting is off: no lights
     }
 
@@ -191,6 +190,130 @@ public sealed class PerBackdropSwitchTests : IDisposable
         Tick(125);
         Assert.Equal(redraws + 1, pen.Redraws);
         Assert.Equal((DeliveryMode.MadBirdRing, true), (config.Delivery, config.SyncUploadNoticeShown));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Switch_Indoors_RoomIsOpaque_SkyIsScreen_OneRegistrationEach(bool syncedDelivery)
+    {
+        game.IsIndoors = true;
+        if (syncedDelivery) config.Delivery = DeliveryMode.MadBirdRing;
+        int DrawMode() => (syncedDelivery ? AvfxChunkReader.Parse(File.ReadAllBytes(pen.SyncSets[^1].Paths[RingPath])) : LocalDome())
+                          .Need("Ptcl").Need("RMT").AsInt();
+        Click(a);
+        Assert.Equal(DomeAvfxBuilder.DrawModeOpacity, DrawMode());
+        foreach (var (id, mode) in new[] { (b, DomeAvfxBuilder.DrawModeScreen), (a, DomeAvfxBuilder.DrawModeOpacity) })
+        {
+            var before = Registrations(syncedDelivery);
+            Click(id);
+            Tick(125);                                     // 2 s: nothing follows
+            Assert.Equal(BackdropState.Shown, c.State);
+            Assert.Equal(before + 1, Registrations(syncedDelivery));
+            Assert.Equal(mode, DrawMode());
+        }
+    }
+
+    private int Registrations(bool syncedDelivery) => syncedDelivery ? pen.SyncSets.Count : pen.Sets.Count;
+
+    /// <summary>A is shown; the user clicks B and its conversion fails, so A stays drawn while the config describes B.</summary>
+    private void ShowAThenFailSwitchToB()
+    {
+        Click(a);
+        Assert.Equal(BackdropState.Shown, c.State);
+        var gate = new TaskCompletionSource<PreparedTexture>();
+        preparer.Gates.Enqueue(gate);
+        grid.Click(T(b));
+        Tick();
+        FailJob(gate);
+        Assert.Equal((b, MessageKey.DecodeFailed), (config.ImagePath, c.Status.Message.Key));
+    }
+
+    /// <summary>The job observes the failure on the thread pool, so tick until the controller has taken it.</summary>
+    private void FailJob(TaskCompletionSource<PreparedTexture> gate)
+    {
+        Assert.Equal(BackdropState.Preparing, c.State);
+        gate.SetException(new InvalidDataException("bad image"));
+        Assert.True(Eventually.Holds(() => { Tick(); return c.State != BackdropState.Preparing; }), "the failed job was observed");
+    }
+
+    private void ChangeZone(bool indoors)
+    {
+        game.BetweenAreas = true;
+        Tick();
+        game.BetweenAreas = false;
+        game.IsIndoors = indoors;
+        Tick(BackdropController.RespawnDelayFrames + 5);
+    }
+
+    [Fact] // [AC-issues-3-6-hardening-4]
+    public void SwitchFails_Synced_OldDomeUntouched_MessageStays()
+    {
+        game.IsIndoors = true;
+        config.Delivery = DeliveryMode.MadBirdRing;
+        Click(a);
+        var (sets, redraws) = (pen.SyncSets.Count, pen.Redraws);
+        ShowAThenFailSwitchToB();
+        Tick(125);   // 2 s
+        Assert.Equal((sets, redraws), (pen.SyncSets.Count, pen.Redraws));
+        Assert.Equal((BackdropState.Shown, MessageKey.DecodeFailed), (c.State, c.Status.Message.Key));
+    }
+
+    [Fact] // [AC-issues-3-6-hardening-4] [EDGE-issues-3-6-hardening-10]
+    public void SwitchFails_Local_ZoneChange_RespawnsTheSameFile()
+    {
+        game.IsIndoors = true;
+        ShowAThenFailSwitchToB();
+        var (sets, spawns, path) = (pen.Sets.Count, spawner.Spawns.Count, spawner.Spawns[^1].Path);
+        ChangeZone(indoors: true);
+        Assert.Equal((sets, spawns + 1, path), (pen.Sets.Count, spawner.Spawns.Count, spawner.Spawns[^1].Path));
+    }
+
+    [Fact] // [AC-issues-3-6-hardening-4] [EDGE-issues-3-6-hardening-11]
+    public void SwitchBlocked_ThenReady_Synced_NoRebuildOfOldImage()
+    {
+        game.IsIndoors = true;
+        config.Delivery = DeliveryMode.MadBirdRing;
+        Click(a);
+        var (sets, redraws) = (pen.SyncSets.Count, pen.Redraws);
+        game.Ready = false;
+        grid.Click(T(b));
+        Tick(3);
+        game.Ready = true;
+        Tick(125);
+        Assert.Equal(b, config.ImagePath);
+        Assert.Equal((sets, redraws), (pen.SyncSets.Count, pen.Redraws));
+    }
+
+    [Theory] // [EDGE-issues-3-6-hardening-12]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SwitchFails_ThenIndoorsChanges_NoRebuild(bool syncedDelivery)
+    {
+        if (syncedDelivery) config.Delivery = DeliveryMode.MadBirdRing;
+        ShowAThenFailSwitchToB();
+        var before = Registrations(syncedDelivery);
+        ChangeZone(indoors: true);
+        Assert.Equal(before, Registrations(syncedDelivery));
+        Assert.Equal(BackdropState.Shown, c.State);
+    }
+
+    [Fact] // [EDGE-issues-3-6-hardening-15]
+    public void ReconvertFails_ModeChangedMeanwhile_NewModeAppliedOnce()
+    {
+        game.IsIndoors = true;
+        config.Delivery = DeliveryMode.MadBirdRing;
+        Click(b);                                          // Sky indoors: Screen
+        var sets = pen.SyncSets.Count;
+        var gate = new TaskCompletionSource<PreparedTexture>();
+        preparer.Gates.Enqueue(gate);
+        c.Show();
+        config.Mode = DomeMode.Room;
+        FailJob(gate);
+        Tick(125);
+        Assert.Equal(sets + 1, pen.SyncSets.Count);
+        Assert.Equal(DomeAvfxBuilder.DrawModeOpacity,
+                     AvfxChunkReader.Parse(File.ReadAllBytes(pen.SyncSets[^1].Paths[RingPath])).Need("Ptcl").Need("RMT").AsInt());
     }
 
     [Theory] // [AC-per-backdrop-settings-11] [EDGE-per-backdrop-settings-17]

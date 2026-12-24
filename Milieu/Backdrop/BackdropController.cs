@@ -251,19 +251,22 @@ public sealed class BackdropController : Gui.IGridController
     private volatile bool localLightsLatched;
 
     /// <summary>
-    /// The draw mode of the last build attempt (docs/adr/0003): Screen for a Room dome or while indoors. Set before the
+    /// The draw mode of the last build attempt (docs/adr/0003): Screen for a Sky dome while indoors. Set before the
     /// build, so a failed build is not retried every tick; the shown dome then keeps its mode until indoors changes again.
     /// A rebuild posted just before a loading screen spawns with the mode it was built with (accepted, rare).
     /// </summary>
     private bool builtScreenDraw;
 
-    private bool ScreenDrawWanted => config.Mode == DomeMode.Room || game.IsIndoors;
+    private bool ScreenDrawWanted => config.Mode == DomeMode.Sky && game.IsIndoors;
 
     /// <summary>
     /// Indoors changed since the last build (a zone change): the dome is rebuilt rather than respawned. Only while what is
     /// live matches the configured delivery: a mismatch goes through Show (teardown and the first-upload gate, ADR 0006).
+    /// And only while the loaded texture is the selected backdrop's: after a failed conversion or a blocked switch the
+    /// config describes another backdrop, whose settings must not be applied to this image.
     /// </summary>
-    private bool ScreenDrawStale => texture != null && builtScreenDraw != ScreenDrawWanted && LiveDelivery == EffectiveDelivery;
+    private bool ScreenDrawStale => texture != null && builtScreenDraw != ScreenDrawWanted && LiveDelivery == EffectiveDelivery
+                                    && string.Equals(textureImagePath, config.ImagePath, StringComparison.OrdinalIgnoreCase);
     private bool? lastGPose;
     private bool lastSceneLighting;
     private int seenGeneration;

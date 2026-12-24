@@ -220,6 +220,26 @@ public class WorkflowTests
         Assert.Contains("-MaxBytes 4MB", code[check]);
     }
 
+    [Fact] // [AC-issues-3-6-hardening-2]
+    public void Both_release_workflows_check_the_backdrops_before_building()
+    {
+        const string run = "& ./tools/check-backdrops.ps1";
+        foreach (var name in Releases)
+        {
+            var code = Code(name);
+            var guard = code.FindIndex(l => l.Trim() == run);   // the whole line: no -Pins or -ApiBase override
+            Assert.True(guard > 0, $"{name}: no backdrop check");
+            Assert.Equal("run: |", code[guard - 1].Trim());      // inline, YAML would read the & as an anchor
+            var firstDotnet = code.FindIndex(l => Regex.IsMatch(l, @"\bdotnet\s"));
+            Assert.True(guard < IndexOf(code, "dalamud-distrib") && guard < firstDotnet
+                        && guard < IndexOf(code, "uses: softprops/action-gh-release@"), $"{name}: the backdrop check comes too late");
+        }
+        // Pushing test with pins that aren't published yet is a step of ADR 0005's publish order.
+        Assert.DoesNotContain("check-backdrops", CodeText("test.yml"));
+        foreach (var name in AllWorkflows())
+            Assert.DoesNotContain(Code(name), l => Regex.IsMatch(l, @"^\s*(-\s*)?run:\s*&"));
+    }
+
     [Theory] // [AC-plugin-release-1] [AC-plugin-release-2]
     [InlineData("release.yml")]
     [InlineData("testing-release.yml")]
@@ -471,6 +491,14 @@ public class WorkflowTests
         foreach (var line in script)
             foreach (var (what, pattern) in Disablers.Where(d => d.What is "catch" or "trap" or "SilentlyContinue" or "-ErrorAction" or "$ErrorActionPreference" or "-EA (the -ErrorAction alias)"))
                 Assert.False(pattern.IsMatch(line), $"check-package.ps1: {what} in '{line.Trim()}'");
+
+        // check-backdrops.ps1 [AC-issues-3-6-hardening-2]: its one catch turns a failed request into the named failure (exit 1).
+        var guard = File.ReadAllLines(Path.Combine(RepoPaths.Root(), "tools", "check-backdrops.ps1"))
+                        .Where(l => !l.TrimStart().StartsWith('#')).ToList();
+        foreach (var line in guard)
+            foreach (var (what, pattern) in Disablers.Where(d => d.What is not ("catch" or "a step-level if:")))
+                Assert.False(pattern.IsMatch(line), $"check-backdrops.ps1: {what} in '{line.Trim()}'");
+        Assert.Contains("{ Fail 'release' ", Assert.Single(guard, l => Regex.IsMatch(l, @"\bcatch\b")));
     }
 
     [Fact] // [EDGE-plugin-release-24]

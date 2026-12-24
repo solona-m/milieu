@@ -105,7 +105,7 @@ public sealed unsafe class VfxInterop : IVfxSpawner, IDisposable
         if (!OnFrameworkThread("Remove")) return false;
         if (!handle.MarkDead()) return true;               // already removed, by Milieu or by the game
         if (!live.TryRemove(handle.Pointer, out var entry)) return true;
-        removeHook?.Original((VfxObject*)handle.Pointer);  // straight to the game: our detour need not see it
+        removeHook?.OriginalDisposeSafe((VfxObject*)handle.Pointer);  // straight to the game: our detour need not see it
         strings.ScheduleFree(entry.PathString);
         return true;
     }
@@ -125,7 +125,9 @@ public sealed unsafe class VfxInterop : IVfxSpawner, IDisposable
         {
             // Never let an exception escape into the game.
         }
-        return removeHook!.Original(vfx);
+        // OriginalDisposeSafe, not Original: a call still in flight while Dispose runs must reach the game, not throw
+        // ObjectDisposedException into native code (as SunOffInterop).
+        return removeHook!.OriginalDisposeSafe(vfx);
     }
 
     public void Tick()

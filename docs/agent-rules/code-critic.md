@@ -23,8 +23,9 @@ tests; for a rule backed by a test, a diff that weakens the test is `FAIL`.
   only `release.yml` and `testing-release.yml` may hold `contents: write`, `secrets.` or a release action; no guard is
   ever disabled (`continue-on-error`, step-level `if:`, `catch`, `trap`, `|| true`, `-ErrorAction`,
   `$ErrorActionPreference`, `-SkipHttpErrorCheck`); every native command in a `run:` block is its last line or is
-  followed by an exit-code check; the package guards stay in `tools/check-package.ps1`. Backed by `WorkflowTests` and
-  `PackageCheckScriptTests`. `FAIL` if a diff weakens any of this.
+  followed by an exit-code check; the package guards stay in `tools/check-package.ps1`, and the
+  published-backdrops guard in `tools/check-backdrops.ps1`, whose one allowed `catch` must call `Fail`. Backed by
+  `WorkflowTests`, `PackageCheckScriptTests` and `BackdropsPublishedScriptTests`. `FAIL` if a diff weakens any of this.
 
 ## Privacy anchors
 

@@ -1038,13 +1038,14 @@ public sealed class BackdropControllerSyncTests : IDisposable
     {
         config.Mode = DomeMode.Room;
         config.Room.Bottom = open ? DomeBottom.Open : DomeBottom.ImageFloor;
+        game.IsIndoors = true;
         ShowSynced();
         var dome = pen.SyncSets[^1].Paths["chara/accessory/a0028/vfx/eff/va0001.avfx"];
         var root = Avfx(dome);
         var pos = root.Need("Ptcl").Need("Pos").Child("Y");
         Assert.Equal(1.6f, pos!.CurveValue());   // both centred at the camera height [AC-half-dome-12]
         Assert.Equal(open ? 28 * 97 : 9894, root.Need("Modl").Need("VDrw").Data.Length / 36);
-        Assert.Equal(DomeAvfxBuilder.DrawModeScreen, root.Need("Ptcl").Need("RMT").AsInt());   // a Room dome draws in Screen mode
+        Assert.Equal(DomeAvfxBuilder.DrawModeOpacity, root.Need("Ptcl").Need("RMT").AsInt());   // a Room dome is opaque, also indoors
     }
 
     [Theory]
@@ -1103,7 +1104,7 @@ public sealed class BackdropControllerSyncTests : IDisposable
         Assert.Equal(syncSets, pen.SyncSets.Count);
     }
 
-    [Fact]
+    [Fact] // [EDGE-issues-3-6-hardening-14]
     public void Synced_IndoorsChanged_RebuildsOnce()
     {
         ShowSynced();

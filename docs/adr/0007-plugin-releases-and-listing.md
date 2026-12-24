@@ -91,3 +91,15 @@ Harder:
   last step). Follow-up: split into a read-only build job that uploads `latest.zip` and a publish job that holds the
   write token and the secret.
 - `release.yml` refuses a `v` tag whose commit is not on `main` (stable releases are cut from `main`).
+
+## Amendment 2026-12-23: the pinned backdrops must be published (issue #6)
+
+Both release workflows run `tools/check-backdrops.ps1` before anything is downloaded or built. It reads the tag and the
+pins from `Milieu/Assets/BackdropPins.cs` as text and asks the GitHub API once for that release: every pinned scene must
+be there, uploaded, at its pinned size and SHA-256 (the asset's `digest`). Anything else fails, an unreachable API or a
+missing digest included, and no release exists yet, so the job can be re-run once the backdrops are published. The job's
+`GITHUB_TOKEN` is sent only to avoid the anonymous rate limit of shared runners. It isn't in `test.yml`: pushing `test`
+with pins that aren't published yet is a step of ADR 0005's order.
+
+The script holds the one exception to "no `catch`": its single `catch` calls `Fail`, which exits 1, so it can only turn a
+failed request into a named failure. `WorkflowTests` pins that and `BackdropsPublishedScriptTests` runs the script.

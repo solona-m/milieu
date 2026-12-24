@@ -83,7 +83,7 @@ public sealed class BackdropControllerTests : IDisposable
         ShowAndSpawn();
         var avfx = AvfxChunkReader.Parse(File.ReadAllBytes(penumbra.Current!.Values.Single(v => v.EndsWith(".avfx"))));
         Assert.Equal(10f, avfx.Need("Ptcl").Need("Scl").Need("X").CurveValue());
-        Assert.Equal(DomeAvfxBuilder.DrawModeScreen, avfx.Need("Ptcl").Need("RMT").AsInt());   // a Room dome draws in Screen mode
+        Assert.Equal(DomeAvfxBuilder.DrawModeOpacity, avfx.Need("Ptcl").Need("RMT").AsInt());   // a Room dome is opaque
         Assert.Equal(game.PlayerPosition!.Value.Y + 1.6f, spawner.Spawns[^1].Pos.Y, 4);
 
         config.Room.Radius = 25;
@@ -107,7 +107,43 @@ public sealed class BackdropControllerTests : IDisposable
         Assert.Equal(DomeAvfxBuilder.DrawModeScreen, ShownDrawMode());
     }
 
-    [Theory]
+    [Fact]
+    public void ModeChanged_Indoors_RebuildsOnceWithThatModesDrawMode()
+    {
+        game.IsIndoors = true;
+        config.Mode = DomeMode.Room;
+        ShowAndSpawn();
+        Assert.Equal(DomeAvfxBuilder.DrawModeOpacity, ShownDrawMode());
+        foreach (var (mode, draw) in new[] { (DomeMode.Sky, DomeAvfxBuilder.DrawModeScreen), (DomeMode.Room, DomeAvfxBuilder.DrawModeOpacity) })
+        {
+            var sets = penumbra.Sets.Count;
+            config.Mode = mode;
+            c.ApplyRebuild();
+            Ticks(20);
+            Assert.Equal(sets + 1, penumbra.Sets.Count);
+            Assert.Equal(draw, ShownDrawMode());
+        }
+    }
+
+    [Fact]
+    public void RoomDome_StaysOpaque_AndIsNotRebuilt_WhenIndoorsChanges()
+    {
+        config.Mode = DomeMode.Room;
+        ShowAndSpawn();
+        var sets = penumbra.Sets.Count;
+        game.BetweenAreas = true;
+        c.Tick();
+        game.BetweenAreas = false;
+        game.IsIndoors = true;
+        Ticks(BackdropController.RespawnDelayFrames);
+        Assert.Equal(BackdropState.Shown, c.State);
+        Assert.Equal(sets, penumbra.Sets.Count);   // the same file respawns
+        c.ApplyRebuild();
+        c.Tick();
+        Assert.Equal(DomeAvfxBuilder.DrawModeOpacity, ShownDrawMode());   // and a build made indoors is opaque too
+    }
+
+    [Theory] // [EDGE-issues-3-6-hardening-14]
     [InlineData(false, true)]
     [InlineData(true, false)]
     public void ZoneChange_IndoorsChanged_RebuildsWithTheOtherDrawMode(bool before, bool after)
@@ -953,7 +989,7 @@ public sealed class BackdropControllerTests : IDisposable
             var set = p.Sets[^1];
             var tex = set.Keys.First(k => !k.EndsWith(".avfx"));
             var expected = DomeAvfxBuilder.Build(new DomeAvfxParams(tex, 10, 1, cfg.HorizontalRepeat, cfg.VerticalRepeat, cfg.FlipHorizontal,
-                                                                    cfg.Brightness, FloorY: 0.16f, ScreenDraw: true));
+                                                                    cfg.Brightness, FloorY: 0.16f));
             Assert.Equal(expected, File.ReadAllBytes(set.Values.Single(v => v.EndsWith(".avfx"))));
         }
     }
